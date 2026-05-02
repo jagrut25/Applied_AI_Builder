@@ -1,21 +1,19 @@
 import os
-import sys
 import json
 import base64
 import hashlib
-import fitz  # PyMuPDF
+import fitz # PyMuPDF
 from typing import List, Dict, Any, TypedDict
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 load_dotenv()
-# LangChain & LangGraph Imports
+
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import HumanMessage, SystemMessage
 from langgraph.graph import StateGraph, START, END
 
-# ==========================================
-# 1. SCHEMA DEFINITION (Strict Minimums Enforced)
-# ==========================================
+
+# 1. SCHEMA DEFINITION
 
 class ImagePair(BaseModel):
     physical_image_id: str = Field(description="Exact ID of the physical image provided (e.g., 'INSPECT_1').")
@@ -49,9 +47,8 @@ class DDRReport(BaseModel):
     recommended_actions: List[str]
     missing_or_unclear_information: List[str]
 
-# ==========================================
 # 2. LANGGRAPH STATE DEFINITION
-# ==========================================
+
 
 class PipelineState(TypedDict):
     inspection_pdf: str
@@ -61,9 +58,9 @@ class PipelineState(TypedDict):
     image_bank: Dict[str, Any]
     report_data: Dict[str, Any]
 
-# ==========================================
+
 # 3. GRAPH NODES
-# ==========================================
+
 
 def extract_documents_node(state: PipelineState) -> PipelineState:
     """NODE 1: PyMuPDF Extraction. Mathematical cleaning without dropping valid images."""
@@ -173,9 +170,8 @@ def gemini_generation_node(state: PipelineState) -> PipelineState:
         
     return {"report_data": report_data}
 
-# ==========================================
+
 # 4. BUILD LANGGRAPH WORKFLOW
-# ==========================================
 
 def build_workflow():
     workflow = StateGraph(PipelineState)
@@ -188,9 +184,9 @@ def build_workflow():
     
     return workflow.compile()
 
-# ==========================================
+
 # 5. MARKDOWN RENDERER
-# ==========================================
+
 
 def render_markdown(ddr_data: dict, image_bank: dict, output_file: str = "Final_DDR.md"):
     print("\n[Rendering final Markdown document...]")
@@ -255,18 +251,14 @@ def render_markdown(ddr_data: dict, image_bank: dict, output_file: str = "Final_
         f.write(md)
     print(f"✅ Success! Report generated at {output_file}.")
 
-# ==========================================
+
 # 6. EXECUTION
-# ==========================================
+
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        print("Usage: python chain.py <inspection_pdf> <thermal_pdf>")
-        sys.exit(1)
-        
     initial_state = {
-        "inspection_pdf": sys.argv[1],
-        "thermal_pdf": sys.argv[2],
+        "inspection_pdf": "Sample Report.pdf",
+        "thermal_pdf": "Thermal Images.pdf",
         "inspection_text": "",
         "thermal_text": "",
         "image_bank": {},
